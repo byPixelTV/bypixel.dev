@@ -10,8 +10,8 @@ export default function NowListening() {
       key={data.albumImageUrl}
       src={data.albumImageUrl}
       alt={data.album ? `${data.album} album cover` : "Current album cover"}
-      sizes="(max-width: 760px) 80vw, 260px"
-      className="now-album-image"
+      fallback="♪"
+      sizes="(max-width: 528px) max(88px, 25vw), (max-width: 825px) 132px, (max-width: 1375px) 16vw, 220px"
     />
   ) : !loaded ? (
     <div
@@ -20,34 +20,14 @@ export default function NowListening() {
       aria-label="Loading album cover"
     />
   ) : (
-    <div className="now-album-empty">
-      <span>♪</span>
-      <p>The latest listen appears here.</p>
+    <div className="now-album-empty" aria-hidden="true">
+      ♪
     </div>
   );
   return (
-    <div className="now-listening min-w-0">
-      <div className="now-listening-top flex justify-between gap-4 mb-6">
-        <span className="eyebrow font-medium tracking-[0.13em] uppercase">From my Spotify</span>
-        <span className="eyebrow font-medium tracking-[0.13em] uppercase">
-          {!loaded ? "Loading" : data?.isPlaying ? "Listening now" : "Latest listen"}
-        </span>
-      </div>
-      {data?.songUrl && data.albumImageUrl ? (
-        <a
-          className="now-album-art block m-auto overflow-hidden"
-          href={data.songUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Listen to ${data.title} on Spotify`}
-        >
-          {art}
-          <span className="now-album-link-label">Open in Spotify ↗</span>
-        </a>
-      ) : (
-        <div className="now-album-art block m-auto overflow-hidden">{art}</div>
-      )}
-      <SpotifyNowPlaying />
+    <div className="now-listening">
+      <div className="now-album-art">{art}</div>
+      <SpotifyNowPlaying embedded />
     </div>
   );
 }

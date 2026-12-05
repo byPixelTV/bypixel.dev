@@ -1,5 +1,9 @@
 import "server-only";
-import { spotifyPollDelay } from "@/lib/spotify-polling";
+import {
+  spotifyPollDelay,
+  SPOTIFY_HISTORY_INTERVAL_MS,
+  SPOTIFY_POLL_INTERVAL_MS,
+} from "@/lib/spotify-polling";
 
 import { getSpotifyAccessToken, invalidateSpotifyAccessToken } from "@/lib/spotify-token";
 
@@ -14,7 +18,11 @@ export function createSpotifyFetch() {
   return async function spotifyFetch(url: string): Promise<Response> {
     const endpoint = new URL(url).pathname;
     const artists = endpoint === "/v1/me/top/artists";
-    const ttl = artists ? 3600000 : url.includes("recently-played") ? 60000 : 15000;
+    const ttl = artists
+      ? 3600000
+      : endpoint === "/v1/me/player/recently-played"
+        ? SPOTIFY_HISTORY_INTERVAL_MS
+        : SPOTIFY_POLL_INTERVAL_MS;
     const cached = cache.get(url);
     if (cached && Date.now() < cached.expiresAt) return cached.response.clone();
     const fallback = (response: Response, until: number) => {

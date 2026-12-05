@@ -1,6 +1,7 @@
 import type { NowPlayingResult } from "@/lib/actions/spotify";
 
 export const SPOTIFY_POLL_INTERVAL_MS = 15000;
+export const SPOTIFY_HISTORY_INTERVAL_MS = 60000;
 
 /** Leave a small margin for Spotify to publish the next track; never spin at 0. */
 export function spotifyPollDelay(activity: NowPlayingResult): number {

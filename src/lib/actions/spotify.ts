@@ -2,9 +2,11 @@
 
 import { withArtistImages } from "@/lib/artist-images";
 import { favoriteArtists } from "@/lib/favorite-artists";
+import { getLastfmPlayback } from "@/lib/lastfm-playback";
 import { spotifyFetch } from "@/lib/spotify-fetch";
 import { latestSpotifyActivity } from "@/lib/spotify-activity";
-import { getTopArtists as getLastfmTopArtists } from "@/lib/music";
+import { SPOTIFY_HISTORY_INTERVAL_MS, SPOTIFY_POLL_INTERVAL_MS } from "@/lib/spotify-polling";
+
 const NOW_PLAYING_ENDPOINT = "https://api.spotify.com/v1/me/player/currently-playing";
 const RECENTLY_PLAYED_ENDPOINT = "https://api.spotify.com/v1/me/player/recently-played";
 const TOP_ARTISTS_ENDPOINT = "https://api.spotify.com/v1/me/top/artists";
@@ -18,6 +20,7 @@ function rememberActivity(incoming: NowPlayingResult): NowPlayingResult {
 
 export interface NowPlayingResult {
   isPlaying: boolean;
+  source?: "lastfm";
   isRecent?: boolean;
   stale?: boolean;
   retryAfterMs?: number;
@@ -104,10 +107,23 @@ export async function getRecentlyPlayed(): Promise<NowPlayingResult> {
   }
 }
 
-// History's cooldown must not stop the client checking for new live playback.
-// The fetch layer independently enforces history and API-wide cooldowns.
-async function playbackHistory(): Promise<NowPlayingResult> {
-  return { ...(await getRecentlyPlayed()), retryAfterMs: 15000 };
+async function playbackFallback(
+  spotifyRetryMs = SPOTIFY_POLL_INTERVAL_MS,
+  spotifyUnavailable = false,
+): Promise<NowPlayingResult> {
+  const lastfm = await getLastfmPlayback();
+  const retryAfterMs = Math.min(
+    spotifyRetryMs,
+    lastfm ? Math.max(1, lastfm.retryAt - Date.now()) : Infinity,
+  );
+  if (lastfm?.track) return { ...lastfm.track, retryAfterMs };
+
+  const history = await getRecentlyPlayed();
+  return {
+    ...history,
+    stale: history.stale || (spotifyUnavailable && !history.title),
+    retryAfterMs: Math.min(retryAfterMs, history.retryAfterMs ?? SPOTIFY_HISTORY_INTERVAL_MS),
+  };
 }
 
 export async function getNowPlaying(): Promise<NowPlayingResult> {
@@ -115,12 +131,11 @@ export async function getNowPlaying(): Promise<NowPlayingResult> {
     const res = await spotifyFetch(NOW_PLAYING_ENDPOINT);
 
     if (res.status === 204 && res.headers.get("X-Spotify-Stale") !== "true") {
-      return playbackHistory();
+      return playbackFallback();
     }
 
     if (!res.ok || res.headers.get("X-Spotify-Stale") === "true") {
-      // An API failure cannot tell us whether playback stopped. Keep the API's
-      // last track, but label it as unconfirmed instead of reporting last played.
+      // An unavailable live endpoint does not invalidate fresh listening history.
       if (!lastKnownTrack?.title && res.ok && res.status !== 204) {
         const cached = await res.json();
         if (cached.item && cached.currently_playing_type === "track") {
@@ -131,12 +146,9 @@ export async function getNowPlaying(): Promise<NowPlayingResult> {
           );
         }
       }
-      if (!lastKnownTrack?.title) await getRecentlyPlayed();
-      return rememberActivity({
-        isPlaying: false,
-        stale: true,
-        retryAfterMs: Number(res.headers.get("Retry-After")) * 1000 || 15000,
-      });
+      const playbackRetryAfterMs =
+        Number(res.headers.get("Retry-After")) * 1000 || SPOTIFY_POLL_INTERVAL_MS;
+      return playbackFallback(playbackRetryAfterMs, true);
     }
 
     const song = await res.json();
@@ -144,7 +156,7 @@ export async function getNowPlaying(): Promise<NowPlayingResult> {
     const progressMs = Math.max(0, (song?.progress_ms ?? 0) + Date.now() - observedAt);
 
     if (!song || song.currently_playing_type !== "track" || !song.item) {
-      return playbackHistory();
+      return playbackFallback();
     }
 
     if (!song.is_playing) {
@@ -157,7 +169,7 @@ export async function getNowPlaying(): Promise<NowPlayingResult> {
           }),
         );
       }
-      return playbackHistory();
+      return playbackFallback();
     }
 
     return rememberActivity(
@@ -171,27 +183,12 @@ export async function getNowPlaying(): Promise<NowPlayingResult> {
     );
   } catch (err) {
     console.error("[Spotify] getNowPlaying failed:", err);
-    return rememberActivity({ isPlaying: false, stale: true, retryAfterMs: 15000 });
+    return playbackFallback(SPOTIFY_POLL_INTERVAL_MS, true);
   }
 }
 
 export async function getTopArtists(): Promise<TopArtistResult[]> {
   try {
-    if (process.env.LASTFM_API_KEY && process.env.LASTFM_USERNAME) {
-      try {
-        const artists = await getLastfmTopArtists("1month", 5, false);
-        if (artists.length)
-          return artists.map((artist) => ({
-            id: artist.mbid || artist.name,
-            name: artist.name,
-            imageUrl: artist.image || undefined,
-            spotifyUrl: artist.url || undefined,
-            genres: [],
-          }));
-      } catch (error) {
-        console.error("[Last.fm] Top artists request failed:", error);
-      }
-    }
     const res = await spotifyFetch(`${TOP_ARTISTS_ENDPOINT}?time_range=short_term&limit=5`);
 
     if (!res.ok) {

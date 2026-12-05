@@ -58,3 +58,9 @@ In hosting logs, search for `[Spotify]`. Web API errors include endpoint and HTT
 status; 429 entries include cooldown expiry. A successful browser Server Action
 response does not imply a successful upstream Spotify request. Cache and cooldown
 state are in memory per server process, not shared across deployment instances.
+
+Set `LASTFM_USERNAME` to enable the live fallback through the
+[Tools 4 Music Last.fm widget](https://tools4music.com/tools/lastfm-widget).
+The server sends the public username and uses the returned track when it is
+marked as currently playing. Spotify history remains available when the widget
+has no live track or is unavailable.
