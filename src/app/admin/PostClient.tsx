@@ -33,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PostDialog } from "@/components/admin/post-dialog";
+import { SpotifyPanel } from "@/components/admin/spotify-panel";
 import {
   getPosts,
   getAuthorName,
@@ -256,6 +257,8 @@ export function PostsPage() {
             </Button>
           </div>
         </div>
+
+        <SpotifyPanel />
 
         {/* Stats Cards */}
         <div className="grid gap-4 md:grid-cols-4">

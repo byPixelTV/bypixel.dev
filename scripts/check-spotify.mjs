@@ -4,47 +4,16 @@ import nextEnv from "@next/env";
 const production = process.argv.includes("--production");
 nextEnv.loadEnvConfig(process.cwd(), !production);
 
+const { db, client } = await import("../src/lib/mongo.ts");
+const { createSpotifyConnection } = await import("../src/lib/spotify-connection.ts");
+
 async function check() {
-  const names = ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN"];
-  const missing = names.filter((name) => !process.env[name]?.trim());
-  if (missing.length) {
-    console.error("Missing environment variables:", missing.join(", "));
-    process.exitCode = 1;
-    return;
-  }
   console.log("Spotify direct check:", new Date().toISOString());
-  console.log("Uses this machine's environment, bypasses the widget cache, and does not retry.");
-  const tokenResponse = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      Authorization:
-        "Basic " +
-        Buffer.from(
-          process.env.SPOTIFY_CLIENT_ID + ":" + process.env.SPOTIFY_CLIENT_SECRET,
-        ).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: process.env.SPOTIFY_REFRESH_TOKEN,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
-  console.log("OAuth token: HTTP", tokenResponse.status);
-  const token = await tokenResponse.json().catch(() => null);
-  if (!tokenResponse.ok) {
-    reportFailure(tokenResponse, token);
-    process.exitCode = 1;
-    return;
-  }
-  if (!token?.access_token) {
-    console.error("OAuth response contained no access token.");
-    process.exitCode = 1;
-    return;
-  }
+  console.log("Uses the site's MongoDB credentials and bypasses the widget cache.");
+  const token = await createSpotifyConnection(db).accessToken();
   for (const path of ["player/currently-playing", "player/recently-played?limit=1"]) {
     const response = await fetch("https://api.spotify.com/v1/me/" + path, {
-      headers: { Authorization: "Bearer " + token.access_token },
+      headers: { Authorization: "Bearer " + token },
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
@@ -107,6 +76,7 @@ function reportFailure(response, data) {
 }
 
 await check().catch(() => {
-  console.error("Spotify diagnostic failed due to a network, timeout or response error.");
+  console.error("Spotify diagnostic failed due to a connection error. Check Spotify in /admin.");
   process.exitCode = 1;
 });
+await client.close();

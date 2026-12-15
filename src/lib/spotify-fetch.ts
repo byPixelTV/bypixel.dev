@@ -5,7 +5,8 @@ import {
   SPOTIFY_POLL_INTERVAL_MS,
 } from "@/lib/spotify-polling";
 
-import { getSpotifyAccessToken, invalidateSpotifyAccessToken } from "@/lib/spotify-token";
+import { spotify } from "@/lib/spotify-token";
+import { SpotifyNotConnected } from "@/lib/spotify-connection";
 
 /** Share requests and cooldowns across visitors handled by this server process. */
 export function createSpotifyFetch() {
@@ -41,7 +42,7 @@ export function createSpotifyFetch() {
     if (existing) return (await existing).clone();
 
     const request = async () => {
-      let token = await getSpotifyAccessToken();
+      let token = await spotify.accessToken();
       if (Date.now() < retryAt) return fallback(new Response(null, { status: 429 }), retryAt);
       const send = () =>
         fetch(url, {
@@ -51,8 +52,7 @@ export function createSpotifyFetch() {
         });
       let response = await send();
       if (response.status === 401) {
-        invalidateSpotifyAccessToken(token);
-        token = await getSpotifyAccessToken();
+        token = await spotify.accessToken(token);
         if (Date.now() < retryAt) return fallback(new Response(null, { status: 429 }), retryAt);
         response = await send();
       }
@@ -111,7 +111,17 @@ export function createSpotifyFetch() {
       return fallback(response, until);
     };
     const work = request()
-      .catch(() => {
+      .catch((error) => {
+        if (error instanceof SpotifyNotConnected) {
+          // A disconnected account is expected. Resume after reconnect clears this cache.
+          const response = new Response(null, {
+            status: 503,
+            headers: { "X-Spotify-Disconnected": "true" },
+          });
+          const until = Date.now() + 60000;
+          failures.set(url, { response, retryAt: until });
+          return fallback(response, until);
+        }
         console.error(
           `[Spotify] Token, network or response failure for ${new URL(url).pathname}; retrying after 15s.`,
         );
@@ -130,4 +140,10 @@ export function createSpotifyFetch() {
 const spotifyGlobal = globalThis as typeof globalThis & {
   spotifyFetch?: ReturnType<typeof createSpotifyFetch>;
 };
-export const spotifyFetch = (spotifyGlobal.spotifyFetch ??= createSpotifyFetch());
+export function currentSpotifyFetch() {
+  return (spotifyGlobal.spotifyFetch ??= createSpotifyFetch());
+}
+
+export function resetSpotifyCache() {
+  spotifyGlobal.spotifyFetch = createSpotifyFetch();
+}

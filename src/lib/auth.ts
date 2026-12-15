@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import { APIError, betterAuth } from "better-auth";
@@ -8,9 +7,14 @@ import { db } from "./mongo";
 function createAuth() {
   return betterAuth({
     database: mongodbAdapter(db),
+    session: {
+      expiresIn: 180 * 24 * 60 * 60,
+      disableSessionRefresh: true,
+    },
     baseURL: {
       allowedHosts: [
         "localhost:3000",
+        "127.0.0.1:3000",
         "bypixel.dev",
         "*.vercel.app",
         "www.bypixel.dev",
@@ -51,8 +55,7 @@ function createAuth() {
               });
             }
 
-            const isFirstUser =
-              (await db.collection("user").countDocuments()) === 0;
+            const isFirstUser = (await db.collection("user").countDocuments()) === 0;
 
             if (!isFirstUser) {
               throw new APIError("FORBIDDEN", {

@@ -43,7 +43,7 @@ const nextConfig: NextConfig = {
     ],
   },
   reactCompiler: true,
-  allowedDevOrigins: ["192.168.178.199"],
+  allowedDevOrigins: ["192.168.178.199", "127.0.0.1"],
 };
 
 export default nextConfig;

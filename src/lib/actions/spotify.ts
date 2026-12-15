@@ -3,7 +3,7 @@
 import { withArtistImages } from "@/lib/artist-images";
 import { favoriteArtists } from "@/lib/favorite-artists";
 import { getLastfmPlayback } from "@/lib/lastfm-playback";
-import { spotifyFetch } from "@/lib/spotify-fetch";
+import { currentSpotifyFetch } from "@/lib/spotify-fetch";
 import { latestSpotifyActivity } from "@/lib/spotify-activity";
 import { SPOTIFY_HISTORY_INTERVAL_MS, SPOTIFY_POLL_INTERVAL_MS } from "@/lib/spotify-polling";
 
@@ -12,6 +12,15 @@ const RECENTLY_PLAYED_ENDPOINT = "https://api.spotify.com/v1/me/player/recently-
 const TOP_ARTISTS_ENDPOINT = "https://api.spotify.com/v1/me/top/artists";
 
 let lastKnownTrack: NowPlayingResult | null = null;
+let currentFetch = currentSpotifyFetch();
+
+function spotifyFetch(url: string) {
+  if (currentFetch !== currentSpotifyFetch()) {
+    currentFetch = currentSpotifyFetch();
+    lastKnownTrack = null;
+  }
+  return currentFetch(url);
+}
 
 function rememberActivity(incoming: NowPlayingResult): NowPlayingResult {
   lastKnownTrack = latestSpotifyActivity(lastKnownTrack, incoming);
@@ -73,7 +82,7 @@ export async function getRecentlyPlayed(): Promise<NowPlayingResult> {
     const res = await spotifyFetch(`${RECENTLY_PLAYED_ENDPOINT}?limit=1`);
 
     if (!res.ok) {
-      if (res.status !== 429)
+      if (res.status !== 429 && !res.headers.has("X-Spotify-Disconnected"))
         console.error("[Spotify] Recently played request failed:", res.status);
       return rememberActivity({
         isPlaying: false,
@@ -192,7 +201,7 @@ export async function getTopArtists(): Promise<TopArtistResult[]> {
     const res = await spotifyFetch(`${TOP_ARTISTS_ENDPOINT}?time_range=short_term&limit=5`);
 
     if (!res.ok) {
-      if (res.status !== 429)
+      if (res.status !== 429 && !res.headers.has("X-Spotify-Disconnected"))
         console.error(
           "[Spotify] Top artists request failed:",
           res.status,

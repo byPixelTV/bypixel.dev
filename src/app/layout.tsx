@@ -10,6 +10,7 @@ import AlbumAtmosphere from "@/components/portfolio/AlbumAtmosphere";
 
 import SmoothScroll from "@/components/scroll/SmoothScroll";
 import ScrollToTop from "@/components/scroll/ScrollToTop";
+import { SpotifyWarning } from "@/components/admin/spotify-warning";
 
 const fontSans = Inter({
   subsets: ["latin"],
@@ -50,6 +51,7 @@ export default function RootLayout({
             <ScrollToTop />
           </SmoothScroll>
         </AlbumAtmosphere>
+        <SpotifyWarning />
       </body>
     </html>
   );

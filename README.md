@@ -35,6 +35,45 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Admin and Spotify
+
+New Discord sign-ins expire 180 days after login. Activity does not extend the
+session. Existing sessions keep their original expiry.
+
+1. Keep `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `BETTER_AUTH_SECRET` and
+   `MONGODB_URI` in the server environment. All instances sharing a database
+   must use the same auth secret. Changing it requires reconnecting Spotify.
+2. Register `https://bypixel.dev/api/admin/spotify/callback` in the
+   [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+   Register the corresponding `www` URL too if you use that host.
+3. Sign in at `/admin` and choose **Connect Spotify** or **Reconnect Spotify**.
+   The site requests playback, listening history and top artists. The connection
+   test checks the Spotify profile endpoint.
+
+For development, register `http://127.0.0.1:3000/api/admin/spotify/callback`.
+Sign in on that same host and register the Discord callback at
+`http://127.0.0.1:3000/api/auth/callback/discord`. Spotify
+[does not accept localhost](https://developer.spotify.com/documentation/web-api/concepts/redirect_uri).
+Use a separate MongoDB database server and Spotify app for development.
+
+The server stores encrypted credentials in `blog.integrations`. A legacy
+`SPOTIFY_REFRESH_TOKEN` is imported on first use when no record exists.
+Reconnect once to establish the authorization date, then remove the obsolete
+environment token. Spotify's [180-day authorization period](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens)
+starts at consent. Automatic access token updates do not reset it. Signed-in
+admins see a reminder during the last 14 days and when access is lost.
+
+Signed-in admins can preview the homepage banner using `/?spotifyPreview=14`,
+`/?spotifyPreview=1` or `/?spotifyPreview=0` (expired). Open `/` to return to
+the actual status. The preview only changes the displayed message.
+
+**Disconnect** removes the site's stored credentials and disables the import.
+To revoke access at Spotify as well, remove the app in your Spotify account.
+
+Run `node --test scripts/spotify-connection.test.mjs` with `MONGODB_TEST_URI`
+pointing to a test server. It creates and removes a unique test database and
+simulates Spotify responses.
+
 ## Spotify diagnostics
 
 Run `npm run spotify:check` locally, or `npm run spotify:check -- --production`
@@ -42,8 +81,9 @@ inside the deployed server/container with its production environment variables.
 The production flag selects Next.js production environment files; it does not
 connect to your deployed server from your local machine.
 
-The command bypasses the widget cache and makes one token request followed by one
-currently-playing and one recently-played request. It prints the API status and
+The command uses the same MongoDB token store as the site, refreshing only
+when needed. It bypasses the widget cache and makes one currently-playing
+and one recently-played request. It prints the API status and
 track details, never credentials, and stops immediately on HTTP 429. Do not run
 it again until `Retry-After` has elapsed.
 
