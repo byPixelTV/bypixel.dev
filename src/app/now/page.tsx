@@ -7,35 +7,32 @@ import portalStyles from "@/components/now/PortalRadio.module.css";
 import NowExperience, { type NextRace } from "@/components/now/NowExperience";
 import NowRaceCard from "@/components/now/NowRaceCard";
 import { Suspense } from "react";
+import { getSocialPreview } from "@/lib/social-preview";
 
-export const metadata: Metadata = {
-  title: "Now | byPixelTV",
-  description:
-    "A quick snapshot of what byPixelTV is currently listening to, playing, watching, using, and coding with.",
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const { card, images } = await getSocialPreview();
+  return {
     title: "Now | byPixelTV",
-    description: "Music, games, tech, F1 and the languages currently shaping my day-to-day.",
-    images: [
-      {
-        url: "/assets/logo/256x.png",
-        width: 256,
-        height: 256,
-        alt: "byPixelTV Logo",
-      },
-    ],
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "Now | byPixelTV",
-    description: "Music, games, tech, F1 and the languages currently shaping my day-to-day.",
-    images: ["/assets/logo/256x.png"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+    description:
+      "A quick snapshot of what byPixelTV is currently listening to, playing, watching, using, and coding with.",
+    openGraph: {
+      title: "Now | byPixelTV",
+      description: "Music, games, tech, F1 and the languages currently shaping my day-to-day.",
+      images,
+      type: "website",
+    },
+    twitter: {
+      card,
+      title: "Now | byPixelTV",
+      description: "Music, games, tech, F1 and the languages currently shaping my day-to-day.",
+      images,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 interface F1CalendarRace {
   name: string;

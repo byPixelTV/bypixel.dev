@@ -8,51 +8,48 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import Reveal from "@/components/portfolio/Reveal";
 import { HomeSpotifyWarning } from "@/components/admin/spotify-warning";
+import { getSocialPreview } from "@/lib/social-preview";
 
-export const metadata: Metadata = {
-  title: "Home | byPixelTV - Software Developer",
-  description: "My personal website used as a portfolio and blog.",
-  keywords: [
-    "bypixeltv",
-    "bypixel",
-    "software developer",
-    "web developer",
-    "blog",
-    "programming",
-    "coding",
-    "tutorials",
-    "technology",
-    "development",
-    "nextjs",
-    "bypixel.dev",
-  ],
-  authors: [{ name: "byPixelTV" }],
-  openGraph: {
-    siteName: "byPixelTV — Software Developer",
-    images: [
-      {
-        url: "/assets/logo/256x.png",
-        width: 256,
-        height: 256,
-        alt: "byPixelTV Logo",
-      },
-    ],
-    title: "Home",
-    description:
-      "Welcome to my personal website, a portfolio and blog showcasing my work as a software developer. Explore my projects, tutorials, and insights into the world of programming. Join me on this journey of coding and creativity!",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
+export async function generateMetadata(): Promise<Metadata> {
+  const { card, images } = await getSocialPreview();
+  return {
     title: "Home | byPixelTV - Software Developer",
     description: "My personal website used as a portfolio and blog.",
-    images: ["/assets/logo/256x.png"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+    keywords: [
+      "bypixeltv",
+      "bypixel",
+      "software developer",
+      "web developer",
+      "blog",
+      "programming",
+      "coding",
+      "tutorials",
+      "technology",
+      "development",
+      "nextjs",
+      "bypixel.dev",
+    ],
+    authors: [{ name: "byPixelTV" }],
+    openGraph: {
+      siteName: "byPixelTV — Software Developer",
+      images,
+      title: "Home",
+      description:
+        "Welcome to my personal website, a portfolio and blog showcasing my work as a software developer. Explore my projects, tutorials, and insights into the world of programming. Join me on this journey of coding and creativity!",
+      type: "website",
+    },
+    twitter: {
+      card,
+      title: "Home | byPixelTV - Software Developer",
+      description: "My personal website used as a portfolio and blog.",
+      images,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 export default async function About() {
   return (

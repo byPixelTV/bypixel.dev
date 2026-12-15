@@ -3,6 +3,7 @@
 import { ObjectId } from "mongodb";
 import { db, getPostsCollection, Post, SerializedPost } from "../mongo";
 import { isServerAdmin } from "../session";
+import { defaultThumbnail } from "../social-preview";
 
 interface PostFormData {
   title: string;
@@ -12,8 +13,6 @@ interface PostFormData {
   draft: boolean;
   content: string;
 }
-
-const defaultThumbnail = "https://cdn.bypixel.dev/raw/FIwMLM.png";
 
 function toPlainObject<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

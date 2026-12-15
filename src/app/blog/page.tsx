@@ -1,7 +1,20 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import BlogFeed from "@/components/blog/BlogFeed";
 import BlogFeedSkeleton from "@/components/blog/BlogFeedSkeleton";
+import { getSocialPreview } from "@/lib/social-preview";
+
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { card, images } = await getSocialPreview();
+  return {
+    title: "Blog | byPixelTV",
+    description: "Notes on development, projects and whatever I’m learning.",
+    openGraph: { type: "website", images },
+    twitter: { card, images },
+  };
+}
 
 export default function BlogPage() {
   return (

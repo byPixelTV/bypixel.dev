@@ -1,5 +1,6 @@
 import ArticleLoading from "./loading";
 import { getReadablePost } from "@/lib/blog-post-data";
+import { getSocialPreview } from "@/lib/social-preview";
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { BlogPostContent } from "./content";
@@ -17,7 +18,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const defaultTitle = "byPixelTV - Software Developer";
   const defaultDescription =
     "Software Developer with passion for code. Check out my projects and socials.";
-  const defaultImage = "https://cdn.bypixel.dev/raw/FIwMLM.png";
   const siteUrl = "https://bypixel.dev";
 
   try {
@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const post = response.post;
 
     if (response.error || !post) {
+      const { card, images } = await getSocialPreview();
       return {
         title: "Post Not Found | byPixelTV",
         description: "The requested blog post could not be found.",
@@ -33,20 +34,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           title: "Post Not Found | byPixelTV",
           description: "The requested blog post could not be found.",
           url: `${siteUrl}/blog/post/${slug}`,
-          images: [defaultImage],
+          images,
         },
         twitter: {
-          card: "summary_large_image",
+          card,
           title: "Post Not Found | byPixelTV",
           description: "The requested blog post could not be found.",
-          images: [defaultImage],
+          images,
         },
       };
     }
 
     const title = post.title || defaultTitle;
     const description = post.shortDescription || defaultDescription;
-    const image = post.thumbnail || defaultImage;
+    const { card, images } = await getSocialPreview(post.thumbnail, title);
     const postUrl = `${siteUrl}/blog/post/${slug}`;
 
     return {
@@ -67,24 +68,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         url: postUrl,
         title,
         description,
-        images: [
-          {
-            url: image,
-            width: 1200,
-            height: 630,
-            alt: title,
-          },
-        ],
+        images,
         siteName: "byPixelTV — Software Developer",
         publishedTime: post.creationDate,
         modifiedTime: post.updateDate,
       },
+      twitter: { card, title, description, images },
       robots: {
         index: !post.draft,
         follow: true,
       },
     };
   } catch {
+    const { card, images } = await getSocialPreview();
     return {
       title: `Blog Post | byPixelTV`,
       description: defaultDescription,
@@ -92,8 +88,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         title: `Blog Post | byPixelTV`,
         description: defaultDescription,
         url: `${siteUrl}/blog/post/${slug}`,
-        images: [defaultImage],
+        images,
       },
+      twitter: { card, images },
     };
   }
 }
