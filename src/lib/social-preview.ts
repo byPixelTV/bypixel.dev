@@ -1,6 +1,14 @@
 import "server-only";
 import { connection } from "next/server";
 
+const siteLogo = {
+  url: "/assets/logo/256x.png",
+  width: 256,
+  height: 256,
+  type: "image/png",
+  alt: "byPixelTV Logo",
+};
+
 const sitePreviewImage = {
   url: "https://screenshot.bypixel.dev/screenshot-rounded.png",
   width: 1600,
@@ -36,11 +44,11 @@ export async function getSocialPreview(thumbnail?: string, title?: string) {
   if (thumbnail && thumbnail !== defaultThumbnail && thumbnail !== sitePreviewImage.url) {
     return {
       card: "summary_large_image" as const,
-      images: [{ url: thumbnail, width: 1200, height: 630, alt: title }],
+      images: [{ url: thumbnail, width: 1200, height: 630, alt: title }, siteLogo],
     };
   }
   if (await screenshotAvailable()) {
-    return { card: "summary_large_image" as const, images: [sitePreviewImage] };
+    return { card: "summary_large_image" as const, images: [sitePreviewImage, siteLogo] };
   }
-  return { card: "summary" as const, images: [] };
+  return { card: "summary" as const, images: [siteLogo] };
 }
