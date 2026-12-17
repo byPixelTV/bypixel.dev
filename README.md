@@ -48,7 +48,8 @@ session. Existing sessions keep their original expiry.
    Register the corresponding `www` URL too if you use that host.
 3. Sign in at `/admin` and choose **Connect Spotify** or **Reconnect Spotify**.
    The site requests playback, listening history and top artists. The connection
-   test checks the Spotify profile endpoint.
+   test uses the same playback endpoint and rate limits as the widget. No active
+   playback (HTTP 204) also confirms access. The profile lookup is optional.
 
 For development, register `http://127.0.0.1:3000/api/admin/spotify/callback`.
 Sign in on that same host and register the Discord callback at

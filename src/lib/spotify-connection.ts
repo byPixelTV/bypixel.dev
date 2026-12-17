@@ -248,17 +248,14 @@ export function createSpotifyConnection(db: Db) {
     return pending;
   }
 
-  async function test() {
-    let token = await accessToken();
-    let result = await profile(token);
-    if (result.status === 401) {
-      token = await accessToken(token);
-      result = await profile(token);
-    }
-    return result;
+  async function withAccessToken(send: (token: string) => Promise<Response>) {
+    const token = await accessToken();
+    const result = await send(token);
+    if (result.status !== 401) return result;
+    return send(await accessToken(token));
   }
 
-  return { status, connect, disconnect, accessToken, test };
+  return { status, connect, disconnect, accessToken, withAccessToken };
 }
 
 type SpotifyConnection = ReturnType<typeof createSpotifyConnection>;

@@ -2,9 +2,10 @@ import "server-only";
 
 import { APIError, betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { isLocalAuthHost, localAuthHosts } from "./auth-host";
 import { db } from "./mongo";
 
-function createAuth() {
+function createAuth(local: boolean) {
   return betterAuth({
     database: mongodbAdapter(db),
     session: {
@@ -12,14 +13,8 @@ function createAuth() {
       disableSessionRefresh: true,
     },
     baseURL: {
-      allowedHosts: [
-        "localhost:3000",
-        "127.0.0.1:3000",
-        "bypixel.dev",
-        "*.vercel.app",
-        "www.bypixel.dev",
-      ],
-      protocol: process.env.NODE_ENV === "development" ? "http" : "https",
+      allowedHosts: local ? localAuthHosts : ["bypixel.dev", "*.vercel.app", "www.bypixel.dev"],
+      protocol: local ? "http" : "https",
     },
     advanced: {
       database: {
@@ -76,8 +71,10 @@ function createAuth() {
   });
 }
 
-let authInstance: ReturnType<typeof createAuth> | undefined;
+// Better Auth derives both OAuth URLs and cookie security from this protocol.
+const instances: Partial<Record<"http" | "https", ReturnType<typeof createAuth>>> = {};
 
-export function getAuth() {
-  return (authInstance ??= createAuth());
+export function getAuth(headers: Pick<Headers, "get">) {
+  const local = isLocalAuthHost(headers.get("host"));
+  return (instances[local ? "http" : "https"] ??= createAuth(local));
 }

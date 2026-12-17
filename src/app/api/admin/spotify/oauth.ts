@@ -1,24 +1,20 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { isLocalAuthHost } from "@/lib/auth-host";
 
 export const callbackPath = "/api/admin/spotify/callback";
 export const cookieName = "spotify_oauth";
-export const cookieOptions = {
+export const cookieOptions = (origin: string) => ({
   path: callbackPath,
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: origin.startsWith("https://"),
   sameSite: "lax" as const,
-};
+});
 
 export function siteOrigin(request: Request) {
   const host = request.headers.get("host");
   if (host === "bypixel.dev" || host === "www.bypixel.dev") return "https://" + host;
-  if (
-    process.env.NODE_ENV === "development" &&
-    (host === "127.0.0.1:3000" || host === "localhost:3000")
-  ) {
-    return "http://" + host;
-  }
+  if (isLocalAuthHost(host)) return "http://" + host;
   return null;
 }
 

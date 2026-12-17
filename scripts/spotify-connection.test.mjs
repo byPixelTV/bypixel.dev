@@ -31,14 +31,12 @@ test(
     const day = 86_400_000;
     const requests = [];
     let respond;
-    let rejectProfileOnce = false;
+    let profileRequests = 0;
     t.mock.method(globalThis, "fetch", async (url, init) => {
-      if (url === "https://api.spotify.com/v1/me" && rejectProfileOnce) {
-        rejectProfileOnce = false;
-        return new Response(null, { status: 401 });
-      }
-      if (url === "https://api.spotify.com/v1/me")
+      if (url === "https://api.spotify.com/v1/me") {
+        profileRequests++;
         return Response.json({ display_name: "Test listener" });
+      }
       assert.equal(url, "https://accounts.spotify.com/api/token");
       requests.push(Object.fromEntries(init.body));
       return respond();
@@ -74,11 +72,17 @@ test(
     assert.equal(status.daysLeft, 180);
     assert.equal(status.warn, false);
     assert.equal(status.account, "Test listener");
-    assert.equal((await spotify.test()).status, 200);
+    const sent = [];
+    const send = async (token) => {
+      sent.push(token);
+      return new Response(null, { status: sent.length === 2 ? 401 : 204 });
+    };
+    assert.equal((await spotify.withAccessToken(send)).status, 204);
     assert.equal(requests.at(-1).grant_type, "authorization_code");
-    rejectProfileOnce = true;
     respond = () => success("replacement-access");
-    assert.equal((await spotify.test()).status, 200);
+    assert.equal((await spotify.withAccessToken(send)).status, 204);
+    assert.deepEqual(sent, ["authorized-access", "authorized-access", "replacement-access"]);
+    assert.equal(profileRequests, 1);
     assert.equal(requests.at(-1).refresh_token, "authorized-refresh");
     assert.equal((await spotify.status()).expiresAt, status.expiresAt);
     for (const days of [15, 14, 1, 0]) {

@@ -8,6 +8,8 @@ import {
 import { spotify } from "@/lib/spotify-token";
 import { SpotifyNotConnected } from "@/lib/spotify-connection";
 
+export const NOW_PLAYING_ENDPOINT = "https://api.spotify.com/v1/me/player/currently-playing";
+
 /** Share requests and cooldowns across visitors handled by this server process. */
 export function createSpotifyFetch() {
   const cache = new Map<string, { response: Response; expiresAt: number }>();
@@ -29,7 +31,10 @@ export function createSpotifyFetch() {
     const fallback = (response: Response, until: number) => {
       const headers = new Headers(cached?.response.headers ?? response.headers);
       headers.set("Retry-After", String(Math.max(1, Math.ceil((until - Date.now()) / 1000))));
-      if (cached) headers.set("X-Spotify-Stale", "true");
+      if (cached) {
+        headers.set("X-Spotify-Stale", "true");
+        headers.set("X-Spotify-Upstream-Status", String(response.status));
+      }
       const source = (cached?.response ?? response).clone();
       return new Response(source.body, { status: source.status, headers });
     };
@@ -42,20 +47,21 @@ export function createSpotifyFetch() {
     if (existing) return (await existing).clone();
 
     const request = async () => {
-      let token = await spotify.accessToken();
-      if (Date.now() < retryAt) return fallback(new Response(null, { status: 429 }), retryAt);
-      const send = () =>
-        fetch(url, {
+      let response = await spotify.withAccessToken(async (token) => {
+        if (Date.now() < retryAt) {
+          return new Response(null, {
+            status: 429,
+            headers: {
+              "Retry-After": String(Math.ceil((retryAt - Date.now()) / 1000)),
+            },
+          });
+        }
+        return fetch(url, {
           headers: { Authorization: "Bearer " + token },
           cache: "no-store",
           signal: AbortSignal.timeout(10000),
         });
-      let response = await send();
-      if (response.status === 401) {
-        token = await spotify.accessToken(token);
-        if (Date.now() < retryAt) return fallback(new Response(null, { status: 429 }), retryAt);
-        response = await send();
-      }
+      });
       if (response.status === 429) {
         const seconds = Number(response.headers.get("Retry-After"));
         const delay = Number.isFinite(seconds) && seconds > 0 ? seconds : 60;

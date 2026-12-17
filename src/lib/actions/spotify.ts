@@ -3,11 +3,10 @@
 import { withArtistImages } from "@/lib/artist-images";
 import { favoriteArtists } from "@/lib/favorite-artists";
 import { getLastfmPlayback } from "@/lib/lastfm-playback";
-import { currentSpotifyFetch } from "@/lib/spotify-fetch";
+import { currentSpotifyFetch, NOW_PLAYING_ENDPOINT } from "@/lib/spotify-fetch";
 import { latestSpotifyActivity } from "@/lib/spotify-activity";
 import { SPOTIFY_HISTORY_INTERVAL_MS, SPOTIFY_POLL_INTERVAL_MS } from "@/lib/spotify-polling";
 
-const NOW_PLAYING_ENDPOINT = "https://api.spotify.com/v1/me/player/currently-playing";
 const RECENTLY_PLAYED_ENDPOINT = "https://api.spotify.com/v1/me/player/recently-played";
 const TOP_ARTISTS_ENDPOINT = "https://api.spotify.com/v1/me/top/artists";
 

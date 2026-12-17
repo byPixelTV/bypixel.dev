@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       new URL("/admin?spotify=" + result + "#spotify", origin),
       303,
     );
-    response.cookies.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
+    response.cookies.set(cookieName, "", { ...cookieOptions(origin), maxAge: 0 });
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;

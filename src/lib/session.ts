@@ -9,7 +9,7 @@ export async function getServerSession() {
 
     if (!headerStore.has("cookie")) return null;
 
-    return await getAuth().api.getSession({
+    return await getAuth(headerStore).api.getSession({
       headers: new Headers(headerStore),
     });
   } catch {
@@ -27,7 +27,7 @@ export async function isAdminFromHeaders(requestHeaders: Headers) {
   try {
     if (!requestHeaders.has("cookie")) return false;
 
-    const session = await getAuth().api.getSession({
+    const session = await getAuth(requestHeaders).api.getSession({
       headers: requestHeaders,
     });
 

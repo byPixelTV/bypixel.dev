@@ -62,12 +62,16 @@ export function SpotifyPanel() {
         method: "POST",
         headers: { "X-Spotify-Action": action },
       });
-      const result = await response.json();
-      if (result.url) {
+      const result = await response.json().catch(() => null);
+      if (response.ok && result?.url) {
         window.location.assign(result.url);
         return;
       }
-      setMessage(result.error || result.message);
+      const retry = result?.retryAt ? " Try again after " + date(result.retryAt) + "." : "";
+      const fallback = response.ok
+        ? "The server returned an unexpected response."
+        : "Dashboard request failed (HTTP " + response.status + "). Please try again later.";
+      setMessage((result?.error || result?.message || fallback) + retry);
     } catch {
       setMessage("Could not reach the server. Please try again.");
     }

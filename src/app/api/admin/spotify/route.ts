@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { spotify } from "@/lib/spotify-token";
 import { spotifyScopes } from "@/lib/spotify-connection";
-import { resetSpotifyCache } from "@/lib/spotify-fetch";
+import { currentSpotifyFetch, NOW_PLAYING_ENDPOINT, resetSpotifyCache } from "@/lib/spotify-fetch";
 import { callbackPath, cookieName, cookieOptions, oauthState, siteOrigin } from "./oauth";
 
 function json(body: unknown, status = 200) {
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         show_dialog: "true",
       });
       const response = json({ url: "https://accounts.spotify.com/authorize?" + params });
-      response.cookies.set(cookieName, nonce, { ...cookieOptions, maxAge: 600 });
+      response.cookies.set(cookieName, nonce, { ...cookieOptions(origin), maxAge: 600 });
       return response;
     }
     if (action === "disconnect") {
@@ -61,15 +61,37 @@ export async function POST(request: Request) {
       return json({ message: "Spotify disconnected from this site." });
     }
     if (action === "test") {
-      const result = await spotify.test();
-      if (result.status !== 200) {
-        return json({ error: "Spotify API returned HTTP " + result.status + "." }, 502);
+      // Share the widget's rate limits. A stale track can mask a failed upstream request.
+      const playback = await currentSpotifyFetch()(NOW_PLAYING_ENDPOINT);
+      const status = Number(playback.headers.get("X-Spotify-Upstream-Status") ?? playback.status);
+      if (status === 200 || status === 204) {
+        return json({
+          message:
+            status === 204 ? "Connected. Nothing is playing." : "Spotify playback is reachable.",
+        });
       }
-      return json({
-        message: result.account
-          ? "Connected as " + result.account + "."
-          : "Spotify API is reachable.",
-      });
+      if (status === 429) {
+        const seconds = Number(playback.headers.get("Retry-After")) || 60;
+        return json(
+          {
+            error: "Spotify is rate-limiting playback (HTTP 429).",
+            retryAt: Date.now() + seconds * 1000,
+          },
+          429,
+        );
+      }
+      if (status === 401 || status === 403) {
+        return json(
+          {
+            error: `Spotify denied playback access (HTTP ${status}). Check app access and reconnect Spotify.`,
+          },
+          422,
+        );
+      }
+      return json(
+        { error: `Spotify playback check failed (HTTP ${status}). Please try again later.` },
+        424,
+      );
     }
     return json({ error: "Unknown action." }, 400);
   } catch {
