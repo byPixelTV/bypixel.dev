@@ -1,5 +1,6 @@
 "use client";
 import RollText from "@/components/portfolio/RollText";
+import { authClient } from "@/lib/auth-client";
 // This file includes code copied and adapted from:
 // https://github.com/AbhiVarde/abhivarde.in/blob/main/app/components/common/Navbar.jsx
 // Original work by Abhi Varde, licensed under the MIT License:
@@ -12,7 +13,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "motion/react";
-import { LuEqual, LuBook, LuClock, LuUser, LuX } from "react-icons/lu";
+import { LuEqual, LuBook, LuClock, LuLayoutDashboard, LuUser, LuX } from "react-icons/lu";
 import type { Variants } from "motion/react";
 
 const headerNavLinks = [
@@ -32,6 +33,8 @@ const sectionLinks = [
 const Navbar = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const isAdmin = session?.user.admin === true;
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSectionsMenuOpen, setIsSectionsMenuOpen] = useState(false);
@@ -165,6 +168,17 @@ const Navbar = () => {
     },
   };
 
+  const dashboardLink = isAdmin && (
+    <Link
+      href="/admin"
+      title="Admin dashboard"
+      aria-label="Admin dashboard"
+      className="nav-btn inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:size-[46px]"
+    >
+      <LuLayoutDashboard size={19} aria-hidden />
+    </Link>
+  );
+
   return (
     <>
       <motion.header
@@ -195,7 +209,7 @@ const Navbar = () => {
               {pathname !== "/" && (
                 <Link
                   href={`/${pathname.split("/")[1]}`}
-                  className="brand-crumb md:text-lg tracking-wide text-[#F4F0E6] cursor-pointer font-normal"
+                  className={`brand-crumb md:text-lg tracking-wide text-[#F4F0E6] cursor-pointer font-normal ${isAdmin ? "max-[400px]:hidden" : ""}`}
                 >
                   <span className="text-[#F4F0E6]">/</span>&nbsp;
                   {pathname.split("/")[1]
@@ -260,6 +274,7 @@ const Navbar = () => {
                   </Link>
                 </motion.li>
               ))}
+              {dashboardLink && <li className="flex">{dashboardLink}</li>}
               {showSectionsNavigation && (
                 <li ref={sectionsMenuRef} className="relative">
                   <button
@@ -301,7 +316,8 @@ const Navbar = () => {
         </motion.nav>
       </motion.header>
 
-      <div className="fixed right-4 top-5 z-[60] md:hidden">
+      <div className="fixed right-4 top-5 z-[60] flex items-center gap-2 md:hidden">
+        {dashboardLink}
         <motion.button
           onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-[#171717]/90 text-[#F4F0E6] shadow-xl backdrop-blur-md focus:outline-none"

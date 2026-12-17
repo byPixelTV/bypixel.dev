@@ -3,7 +3,15 @@ import Link from "next/link";
 import { LiquidGlass } from "@vepando/liquid-glass-react";
 import type { ReactNode } from "react";
 import { FaJava } from "react-icons/fa";
-import { SiGo, SiKotlin, SiNextdotjs, SiPython, SiReact, SiRust, SiTypescript } from "react-icons/si";
+import {
+  SiGo,
+  SiKotlin,
+  SiNextdotjs,
+  SiPython,
+  SiReact,
+  SiRust,
+  SiTypescript,
+} from "react-icons/si";
 import NowListening from "@/components/now/NowListening";
 import NowArtists from "@/components/now/NowArtists";
 

@@ -9,7 +9,9 @@
   background:
     linear-gradient(115deg, color-mix(in srgb, var(--album-1) 12%, transparent), transparent 80%),
     #111215a8;
-  box-shadow: inset 0 1px #ffffff12, 0 18px 56px #0004;
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 18px 56px #0004;
   backdrop-filter: blur(26px) saturate(1.3);
   transition: border-color 300ms;
 }
@@ -53,7 +55,10 @@
   min-width: 0;
 }
 
-.source, .status, .levels, .timeline {
+.source,
+.status,
+.levels,
+.timeline {
   display: flex;
   align-items: center;
 }
@@ -66,13 +71,17 @@
 
 .status {
   gap: 8px;
-  font: 550 10px/1.3 var(--font-mono), monospace;
+  font:
+    550 10px/1.3 var(--font-mono),
+    monospace;
   text-transform: uppercase;
-  letter-spacing: .11em;
+  letter-spacing: 0.11em;
   color: color-mix(in srgb, var(--album-accent) 78%, white);
 }
 
-.levels { gap: 2px; }
+.levels {
+  gap: 2px;
+}
 
 .levels i {
   display: block;
@@ -81,24 +90,38 @@
   border-radius: 2px;
   background: currentColor;
   transform-origin: center;
-  animation: level .56s ease-in-out infinite alternate;
+  animation: level 0.56s ease-in-out infinite alternate;
 }
 
-.levels i:nth-child(2) { animation-delay: -.3s; height: 9px; }
-.levels i:nth-child(3) { animation-delay: -.54s; }
-.levels i:nth-child(4) { animation-delay: -.18s; }
-.levels i:nth-child(5) { animation-delay: -.4s; height: 8px; }
+.levels i:nth-child(2) {
+  animation-delay: -0.3s;
+  height: 9px;
+}
+.levels i:nth-child(3) {
+  animation-delay: -0.54s;
+}
+.levels i:nth-child(4) {
+  animation-delay: -0.18s;
+}
+.levels i:nth-child(5) {
+  animation-delay: -0.4s;
+  height: 8px;
+}
 
 @keyframes level {
-  from { transform: scaleY(.26); }
-  to { transform: scaleY(1); }
+  from {
+    transform: scaleY(0.26);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .title {
   display: block;
   font-size: 17px;
   font-weight: 630;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   line-height: 1.3;
 }
 
@@ -108,7 +131,8 @@
   inset: 0;
 }
 
-.card .artist, .card .title {
+.card .artist,
+.card .title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,7 +148,9 @@
 .timeline {
   gap: 10px;
   margin-top: 9px;
-  font: 10px/1.2 var(--font-mono), monospace;
+  font:
+    10px/1.2 var(--font-mono),
+    monospace;
   color: #ffffffad;
 }
 
@@ -139,30 +165,66 @@
   background: #ffffff2f;
 }
 
-.timeline progress::-webkit-progress-bar { background: transparent; }
-.timeline progress::-webkit-progress-value { background: var(--album-accent); }
-.timeline progress::-moz-progress-bar { background: var(--album-accent); }
+.timeline progress::-webkit-progress-bar {
+  background: transparent;
+}
+.timeline progress::-webkit-progress-value {
+  background: var(--album-accent);
+}
+.timeline progress::-moz-progress-bar {
+  background: var(--album-accent);
+}
 
-.embedded { min-width: 0; overflow-wrap: anywhere; }
-.embedded .title { font-size: clamp(18px, 2vw, 29px); }
-.embedded .artist { font-size: 15px; }
-.embedded .source { margin-bottom: 10px; }
-.embedded .timeline { margin-top: 18px; }
-.embedded a:hover { text-decoration: underline; }
+.embedded {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.embedded .title {
+  font-size: clamp(18px, 2vw, 29px);
+}
+.embedded .artist {
+  font-size: 15px;
+}
+.embedded .source {
+  margin-bottom: 10px;
+}
+.embedded .timeline {
+  margin-top: 18px;
+}
+.embedded a:hover {
+  text-decoration: underline;
+}
 
 @media (max-width: 1000px) {
-  .card { padding: 13px; min-height: 116px; }
-  .track { gap: 13px; }
-  .cover { width: 74px; }
+  .card {
+    padding: 13px;
+    min-height: 116px;
+  }
+  .track {
+    gap: 13px;
+  }
+  .cover {
+    width: 74px;
+  }
 }
 
 @media (max-width: 380px) {
-  .cover { width: 58px; }
-  .status { font-size: 9px; }
-  .title { font-size: 15px; }
+  .cover {
+    width: 58px;
+  }
+  .status {
+    font-size: 9px;
+  }
+  .title {
+    font-size: 15px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .levels i { animation: none; }
-  .card { transition: none; }
+  .levels i {
+    animation: none;
+  }
+  .card {
+    transition: none;
+  }
 }
